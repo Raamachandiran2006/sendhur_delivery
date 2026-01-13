@@ -39,7 +39,7 @@ export default function MenuItemCard({ item }: MenuItemCardProps) {
               src={item.imageUrl}
               alt={item.name}
               fill
-              className="object-cover"
+              className="object-contain"
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center">
