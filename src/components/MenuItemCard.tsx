@@ -30,7 +30,7 @@ export default function MenuItemCard({ item }: MenuItemCardProps) {
   return (
     <Card className="h-full overflow-hidden transition-all duration-300 hover:shadow-lg flex flex-col">
       <CardHeader className="p-0 flex-grow">
-        <div className="relative aspect-square w-full bg-secondary">
+        <div className="relative aspect-[4/3] w-full bg-secondary">
           {item.imageUrl ? (
             <Image
               src={item.imageUrl}

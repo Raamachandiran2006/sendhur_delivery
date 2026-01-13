@@ -399,6 +399,38 @@
     {
       "name": "dates",
       "path": "/images/menu/dates.webp"
+    },
+    {
+      "name": "combo1",
+      "path": "/images/menu/combo1.webp"
+    },
+    {
+      "name": "combo2",
+      "path": "/images/menu/combo2.webp"
+    },
+    {
+      "name": "combo3",
+      "path": "/images/menu/combo3.webp"
+    },
+    {
+      "name": "combo4",
+      "path": "/images/menu/combo4.webp"
+    },
+    {
+      "name": "combo5",
+      "path": "/images/menu/combo5.webp"
+    },
+    {
+      "name": "combo6",
+      "path": "/images/menu/combo6.webp"
+    },
+    {
+      "name": "combo7",
+      "path": "/images/menu/combo7.webp"
+    },
+    {
+      "name": "combo8",
+      "path": "/images/menu/combo8.webp"
     }
   ]
 }
