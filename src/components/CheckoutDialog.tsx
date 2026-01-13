@@ -272,7 +272,7 @@ export default function CheckoutDialog({
                     <div className="flex justify-between text-sm text-green-600 dark:text-green-400">
                         <span className="flex items-center gap-1">
                             <Tag className="h-4 w-4" />
-                            {offer.name}
+                            {offer.name} {offer.type === 'percentage' && `(${offer.value}%)`}
                         </span>
                         <span>-Rs.{calculatedDiscount.toFixed(2)}</span>
                     </div>
