@@ -17,6 +17,7 @@ import {
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -26,9 +27,11 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
 import type { ChargesType } from '@/lib/types';
+import { Switch } from '@/components/ui/switch';
 
 const formSchema = z.object({
   parcelCharge: z.coerce.number().min(0, 'Parcel charge must be a positive number.'),
+  isParcelChargePerItem: z.boolean().default(false),
   deliveryCharge: z.coerce.number().min(0, 'Delivery charge must be a positive number.'),
   latitude: z.coerce.number().min(-90).max(90, 'Invalid latitude.'),
   longitude: z.coerce.number().min(-180).max(180, 'Invalid longitude.'),
@@ -49,6 +52,7 @@ export default function AdminSettingsPage() {
     resolver: zodResolver(formSchema),
     defaultValues: {
       parcelCharge: 0,
+      isParcelChargePerItem: false,
       deliveryCharge: 0,
       latitude: 0,
       longitude: 0,
@@ -68,6 +72,7 @@ export default function AdminSettingsPage() {
           const data = docSnap.data() as ChargesType;
           form.reset({
             parcelCharge: data.parcelCharge || 0,
+            isParcelChargePerItem: data.isParcelChargePerItem || false,
             deliveryCharge: data.deliveryCharge || 0,
             latitude: data.latitude || 0,
             longitude: data.longitude || 0,
@@ -182,6 +187,26 @@ export default function AdminSettingsPage() {
                           </FormItem>
                         )}
                       />
+                       <FormField
+                        control={form.control}
+                        name="isParcelChargePerItem"
+                        render={({ field }) => (
+                            <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+                            <div className="space-y-0.5">
+                                <FormLabel>Charge per item</FormLabel>
+                                <FormDescription>
+                                If enabled, parcel charge will be multiplied by the total number of items.
+                                </FormDescription>
+                            </div>
+                            <FormControl>
+                                <Switch
+                                checked={field.value}
+                                onCheckedChange={field.onChange}
+                                />
+                            </FormControl>
+                            </FormItem>
+                        )}
+                        />
                       <FormField
                         control={form.control}
                         name="deliveryCharge"

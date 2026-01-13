@@ -27,7 +27,7 @@ export interface OrderItemType {
   quantity: number;
 }
 
-export type OrderStatus = 'PLACED' | 'CONFIRMED' | 'OUT_OF_DELIVERY' | 'DELIVERED' | 'CANCELLED';
+export type OrderStatus = 'PLACED' | 'CONFIRMED' | 'OUT_FOR_DELIVERY' | 'DELIVERED' | 'CANCELLED';
 
 export interface OrderType {
   id: string;
@@ -50,6 +50,7 @@ export interface OrderType {
 
 export interface ChargesType {
     parcelCharge: number;
+    isParcelChargePerItem?: boolean;
     deliveryCharge: number;
     latitude?: number;
     longitude?: number;

@@ -55,14 +55,20 @@ export async function placeOrder(
       ]);
 
       // --- Handle Charges ---
-      let parcelCharge = 0;
+      let finalParcelCharge = 0;
       let deliveryCharge = 0;
       if (chargesSnap.exists()) {
         const chargesData = chargesSnap.data() as ChargesType;
-        parcelCharge = chargesData.parcelCharge || 0;
         deliveryCharge = chargesData.deliveryCharge || 0;
+
+        if (chargesData.isParcelChargePerItem) {
+            const totalQuantity = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+            finalParcelCharge = (chargesData.parcelCharge || 0) * totalQuantity;
+        } else {
+            finalParcelCharge = chargesData.parcelCharge || 0;
+        }
       }
-      const totalAmount = itemsTotalPrice + parcelCharge + deliveryCharge;
+      const totalAmount = itemsTotalPrice + finalParcelCharge + deliveryCharge;
 
       // --- Handle Counter ---
       const lastOrderNumber = counterSnap.exists() ? counterSnap.data().lastOrderNumber : 0;
@@ -77,7 +83,7 @@ export async function placeOrder(
         items: cartItems.map(({ id, name, price, quantity }) => ({ id, name, price, quantity })),
         customer: validation.data,
         itemsTotalPrice,
-        parcelCharge,
+        parcelCharge: finalParcelCharge,
         deliveryCharge,
         totalAmount,
       };

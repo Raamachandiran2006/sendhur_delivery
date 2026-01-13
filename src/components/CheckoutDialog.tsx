@@ -25,7 +25,7 @@ import * as z from 'zod';
 import { useCart } from '@/context/CartProvider';
 import { placeOrder } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Loader2 } from 'lucide-react';
 import type { ChargesType } from '@/lib/types';
 import { Separator } from './ui/separator';
@@ -54,11 +54,11 @@ export default function CheckoutDialog({
   open,
   onOpenChange,
 }: CheckoutDialogProps) {
-  const { cartItems, totalPrice, clearCart, showConfirmation, isShopOpen, deliveryHours } = useCart();
+  const { cartItems, totalPrice, totalItems, clearCart, showConfirmation, isShopOpen, deliveryHours } = useCart();
   const { toast } = useToast();
   const db = useFirestore();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [charges, setCharges] = useState<ChargesType>({ parcelCharge: 0, deliveryCharge: 0 });
+  const [charges, setCharges] = useState<ChargesType | null>(null);
   const [isFetchingCharges, setIsFetchingCharges] = useState(true);
 
   const form = useForm<CheckoutFormValues>({
@@ -113,7 +113,18 @@ export default function CheckoutDialog({
   }, [open, db, toast, form]);
 
 
-  const totalAmount = totalPrice + (charges?.parcelCharge ?? 0) + (charges?.deliveryCharge ?? 0);
+  const parcelCharge = useMemo(() => {
+    if (!charges) return 0;
+    if (charges.isParcelChargePerItem) {
+      return (charges.parcelCharge || 0) * totalItems;
+    }
+    return charges.parcelCharge || 0;
+  }, [charges, totalItems]);
+
+  const deliveryCharge = useMemo(() => charges?.deliveryCharge ?? 0, [charges]);
+
+  const totalAmount = totalPrice + parcelCharge + deliveryCharge;
+
 
   const onSubmit = async (values: CheckoutFormValues) => {
     setIsSubmitting(true);
@@ -184,11 +195,11 @@ export default function CheckoutDialog({
               </div>
               <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Parcel Charge</span>
-                  <span>Rs.{(charges?.parcelCharge ?? 0).toFixed(2)}</span>
+                  <span>Rs.{parcelCharge.toFixed(2)}</span>
               </div>
               <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Delivery Charge</span>
-                  <span>Rs.{(charges?.deliveryCharge ?? 0).toFixed(2)}</span>
+                  <span>Rs.{deliveryCharge.toFixed(2)}</span>
               </div>
               <Separator />
               <div className="flex justify-between font-bold text-base">
