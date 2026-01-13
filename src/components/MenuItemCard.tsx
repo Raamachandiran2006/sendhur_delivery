@@ -13,6 +13,7 @@ import { useCart } from '@/context/CartProvider';
 import type { MenuItemType } from '@/lib/types';
 import QuantitySelector from './QuantitySelector';
 import { PlusCircle, ImageOff } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 interface MenuItemCardProps {
   item: MenuItemType;
@@ -26,11 +27,13 @@ export default function MenuItemCard({ item }: MenuItemCardProps) {
   const handleAddToCart = () => {
     addToCart(item, 1);
   };
+  
+  const isCombo = item.category === 'Combo';
 
   return (
     <Card className="h-full overflow-hidden transition-all duration-300 hover:shadow-lg flex flex-col">
       <CardHeader className="p-0 flex-grow">
-        <div className="relative aspect-[4/3] w-full bg-secondary">
+        <div className={cn("relative w-full bg-secondary", isCombo ? "aspect-[4/3]" : "aspect-square")}>
           {item.imageUrl ? (
             <Image
               src={item.imageUrl}
