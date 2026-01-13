@@ -39,7 +39,7 @@ import {
 
 const formSchema = z.object({
   name: z.string().min(2, 'Offer name must be at least 2 characters.'),
-  description: z.string().optional(),
+  description: z.string().min(10, 'Description must be at least 10 characters.'),
   type: z.enum(['percentage', 'fixed']),
   value: z.coerce.number().min(0, 'Value must be a positive number.'),
   isActive: z.boolean().default(false),
@@ -120,7 +120,7 @@ export default function AdminOfferPage() {
         <CardHeader>
           <CardTitle>Discount Offer</CardTitle>
           <CardDescription>
-            Create and manage a single, store-wide discount offer. Only one offer can be active at a time.
+            Create and manage a single, store-wide discount offer. The description will be shown on the home page.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -172,9 +172,9 @@ export default function AdminOfferPage() {
                     <FormItem>
                       <FormLabel>Offer Description</FormLabel>
                       <FormControl>
-                        <Textarea placeholder="Briefly describe the offer (for internal reference)." {...field} />
+                        <Textarea placeholder="e.g., 'Get 20% off on all pizzas!'" {...field} />
                       </FormControl>
-                      <FormDescription>This is for internal use and will not be shown to customers.</FormDescription>
+                      <FormDescription>This will be shown as a rotating banner on the home page.</FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}

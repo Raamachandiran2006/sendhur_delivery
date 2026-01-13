@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { collection, onSnapshot, query, orderBy, where, doc, getDoc } from 'firebase/firestore';
-import type { MenuItemType, CategoryType, ChargesType } from '@/lib/types';
+import type { MenuItemType, CategoryType, OfferType } from '@/lib/types';
 import MenuItemCard from './MenuItemCard';
 import { Button } from './ui/button';
 import { Separator } from './ui/separator';
@@ -23,6 +23,7 @@ import { Card, CardContent } from './ui/card';
 import { cn } from '@/lib/utils';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { useCart } from '@/context/CartProvider';
+import { AnimatePresence, motion } from 'framer-motion';
 
 
 export default function Menu() {
@@ -35,6 +36,24 @@ export default function Menu() {
   const categoryRefs = useRef<{[key: string]: HTMLDivElement | null}>({});
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState('menu');
+  const [offer, setOffer] = useState<OfferType | null>(null);
+  const [adIndex, setAdIndex] = useState(0);
+
+  const adTexts = [
+    'Pizza, Burger & Fresh Juice Home Delivery in Chinnasalem',
+  ];
+
+  if (offer?.isActive && offer.description) {
+    adTexts.push(offer.description);
+  }
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setAdIndex((prevIndex) => (prevIndex + 1) % adTexts.length);
+    }, 3000);
+
+    return () => clearInterval(interval);
+  }, [adTexts.length]);
 
   const handleCategoryClick = (categoryName: string) => {
     categoryRefs.current[categoryName]?.scrollIntoView({
@@ -77,10 +96,18 @@ export default function Menu() {
       }
     });
 
+    const offerRef = doc(db, 'settings', 'offer');
+    const offerUnsubscribe = onSnapshot(offerRef, (doc) => {
+        if(doc.exists()) {
+            setOffer(doc.data() as OfferType);
+        }
+    });
+
 
     return () => {
       itemsUnsubscribe();
       categoriesUnsubscribe();
+      offerUnsubscribe();
     };
   }, [db, categories.length, menuData.length]);
   
@@ -134,7 +161,7 @@ export default function Menu() {
         </div>
       )}
 
-      <div className="relative mt-4 mb-4 text-left rounded-lg bg-gradient-to-b from-primary to-accent text-primary-foreground overflow-hidden h-14 flex items-center">
+      <div className="relative mt-4 mb-4 text-left rounded-lg bg-gradient-to-b from-primary to-accent text-primary-foreground overflow-hidden h-14 flex items-center justify-center">
         <div className="absolute inset-0 z-0">
             <span className="absolute top-[10%] left-[5%] text-lg sm:text-2xl opacity-20">🍕</span>
             <span className="absolute top-[20%] left-[80%] text-xl sm:text-4xl opacity-20">🍕</span>
@@ -144,9 +171,21 @@ export default function Menu() {
             <span className="absolute top-[90%] left-[50%] text-lg sm:text-3xl opacity-20">🍕</span>
             <span className="absolute top-[5%] left-[95%] text-lg sm:text-2xl opacity-20">🍕</span>
         </div>
-        <h2 className="relative z-10 text-base sm:text-xl font-bold tracking-tight font-headline p-2 sm:p-4 text-left">
-          Pizza, Burger &amp; Fresh Juice Home Delivery in Chinnasalem<MapPin className="inline-block ml-2 h-5 w-5 sm:h-6 sm:w-6" />
-        </h2>
+        <div className="relative z-10 text-base sm:text-xl font-bold tracking-tight font-headline p-2 sm:p-4 text-center w-full">
+            <AnimatePresence mode="wait">
+                <motion.h2
+                    key={adIndex}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -20 }}
+                    transition={{ duration: 0.5 }}
+                    className="flex items-center justify-center"
+                >
+                    {adTexts[adIndex]}
+                    {adIndex === 0 && <MapPin className="inline-block ml-2 h-5 w-5 sm:h-6 sm:w-6" />}
+                </motion.h2>
+            </AnimatePresence>
+        </div>
       </div>
 
       <Tabs defaultValue="menu" className="w-full" onValueChange={setActiveTab}>
@@ -177,9 +216,13 @@ export default function Menu() {
 
         <TabsContent value="combo">
            {loading ? (
-             <Skeleton className="h-40 w-full" />
+             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {Array.from({ length: 2 }).map((_, i) => (
+                    <Skeleton key={i} className="h-64 w-full" />
+                ))}
+             </div>
            ) : comboItems.length > 0 ? (
-             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {comboItems.map((item) => (
                     <MenuItemCard key={item.id} item={item} />
                 ))}
