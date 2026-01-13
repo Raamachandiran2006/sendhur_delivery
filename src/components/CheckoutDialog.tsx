@@ -26,7 +26,7 @@ import { useCart } from '@/context/CartProvider';
 import { placeOrder } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useState, useEffect, useMemo } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2, PartyPopper } from 'lucide-react';
 import type { ChargesType } from '@/lib/types';
 import { Separator } from './ui/separator';
 import { doc, getDoc } from 'firebase/firestore';
@@ -81,7 +81,19 @@ export default function CheckoutDialog({
               const chargesRef = doc(db, 'settings', 'charges');
               const docSnap = await getDoc(chargesRef);
               if (docSnap.exists()) {
-                  setCharges(docSnap.data() as ChargesType);
+                  const fetchedCharges = docSnap.data() as ChargesType;
+                  setCharges(fetchedCharges);
+                  if (fetchedCharges.deliveryCharge === 0) {
+                    toast({
+                        title: (
+                            <div className="flex items-center">
+                                <PartyPopper className="mr-2 h-5 w-5 text-primary" />
+                                <span className="font-bold">Free Delivery Unlocked!</span>
+                            </div>
+                        ),
+                        description: "You've earned free delivery on this order.",
+                    });
+                  }
               }
           } catch (error) {
               console.error("Failed to fetch charges:", error);
