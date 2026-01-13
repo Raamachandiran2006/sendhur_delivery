@@ -6,6 +6,10 @@ import { initializeApp, getApps, getApp } from 'firebase/app';
 import { firebaseConfig } from '@/firebase/config';
 import type { CartItemType, OrderType, ChargesType, OfferType } from '@/lib/types';
 
+// A version of CartItemType that is safe to pass to server actions.
+// It omits the `createdAt` field which can be a non-serializable Timestamp.
+type SerializableCartItem = Omit<CartItemType, 'createdAt'>;
+
 // Server-side Firebase initialization
 function getDb() {
   if (!getApps().length) {
@@ -27,7 +31,7 @@ type CustomerDetails = z.infer<typeof customerSchema>;
 
 export async function placeOrder(
   customerData: CustomerDetails,
-  cartItems: CartItemType[],
+  cartItems: SerializableCartItem[],
   itemsTotalPrice: number
 ): Promise<{ success: boolean; orderId?: string; error?: string }> {
   

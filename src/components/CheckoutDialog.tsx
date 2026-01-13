@@ -175,7 +175,14 @@ export default function CheckoutDialog({
   const onSubmit = async (values: CheckoutFormValues) => {
     setIsSubmitting(true);
     try {
-      const result = await placeOrder(values, cartItems, totalPrice);
+      // Sanitize cart items before sending to the server action
+      const sanitizedCartItems = cartItems.map(item => {
+        const { createdAt, ...rest } = item; // eslint-disable-line @typescript-eslint/no-unused-vars
+        return rest;
+      });
+
+      const result = await placeOrder(values, sanitizedCartItems, totalPrice);
+
       if (result.success) {
         // Save details to local storage on successful order
         try {
