@@ -23,7 +23,7 @@ import { Separator } from '@/components/ui/separator';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Tag } from 'lucide-react';
 
 export default function AdminPastOrdersPage() {
   const [orders, setOrders] = useState<OrderType[]>([]);
@@ -160,6 +160,15 @@ export default function AdminPastOrdersPage() {
                         <span>Delivery Charge</span>
                         <span>Rs.{order.deliveryCharge.toFixed(2)}</span>
                    </div>
+                    {order.offer && (
+                        <div className="flex justify-between text-sm text-green-600 dark:text-green-400">
+                            <span className="flex items-center gap-1">
+                                <Tag className="h-4 w-4" />
+                                {order.offer.name}
+                            </span>
+                            <span>-Rs.{order.offer.discount.toFixed(2)}</span>
+                        </div>
+                    )}
                 </div>
                 <Separator className="my-4" />
                 <div className="text-right font-bold text-lg">

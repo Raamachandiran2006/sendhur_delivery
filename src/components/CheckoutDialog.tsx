@@ -26,8 +26,8 @@ import { useCart } from '@/context/CartProvider';
 import { placeOrder } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useState, useEffect, useMemo } from 'react';
-import { Loader2, PartyPopper } from 'lucide-react';
-import type { ChargesType } from '@/lib/types';
+import { Loader2, PartyPopper, Tag } from 'lucide-react';
+import type { ChargesType, OfferType } from '@/lib/types';
 import { Separator } from './ui/separator';
 import { doc, getDoc } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
@@ -60,7 +60,8 @@ export default function CheckoutDialog({
   const db = useFirestore();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [charges, setCharges] = useState<ChargesType | null>(null);
-  const [isFetchingCharges, setIsFetchingCharges] = useState(true);
+  const [offer, setOffer] = useState<OfferType | null>(null);
+  const [isFetching, setIsFetching] = useState(true);
   const [showFreeDeliveryAnimation, setShowFreeDeliveryAnimation] = useState(false);
 
   const form = useForm<CheckoutFormValues>({
@@ -85,7 +86,20 @@ export default function CheckoutDialog({
   
   const hasFreeDelivery = deliveryCharge === 0;
 
-  const totalAmount = totalPrice + parcelCharge + deliveryCharge;
+  const calculatedDiscount = useMemo(() => {
+    if (!offer || !offer.isActive || totalPrice <= 0) return 0;
+    
+    let discount = 0;
+    if (offer.type === 'percentage') {
+        discount = (totalPrice * offer.value) / 100;
+    } else { // fixed
+        discount = offer.value;
+    }
+    // Ensure discount is not more than the item total
+    return Math.min(discount, totalPrice);
+  }, [offer, totalPrice]);
+
+  const totalAmount = totalPrice + parcelCharge + deliveryCharge - calculatedDiscount;
   
   const minimumOrderValue = useMemo(() => charges?.minimumOrderValue ?? 0, [charges]);
   const isBelowMinimumOrder = useMemo(() => {
@@ -96,31 +110,39 @@ export default function CheckoutDialog({
   }, [totalPrice, minimumOrderValue]);
 
   useEffect(() => {
-    async function fetchChargesAndDetails() {
-      if (open) {
-        // Fetch charges
-        if (db) {
-          setIsFetchingCharges(true);
-          try {
-              const chargesRef = doc(db, 'settings', 'charges');
-              const docSnap = await getDoc(chargesRef);
-              if (docSnap.exists()) {
-                  const fetchedCharges = docSnap.data() as ChargesType;
-                  setCharges(fetchedCharges);
-                  if (fetchedCharges.deliveryCharge === 0) {
-                    setShowFreeDeliveryAnimation(true);
-                  }
-              }
-          } catch (error) {
-              console.error("Failed to fetch charges:", error);
-              toast({
-                  variant: "destructive",
-                  title: "Error",
-                  description: "Could not fetch delivery and parcel charges."
-              });
-          } finally {
-              setIsFetchingCharges(false);
+    async function fetchSettings() {
+      if (open && db) {
+        setIsFetching(true);
+        try {
+          const chargesRef = doc(db, 'settings', 'charges');
+          const offerRef = doc(db, 'settings', 'offer');
+          
+          const [chargesSnap, offerSnap] = await Promise.all([
+            getDoc(chargesRef),
+            getDoc(offerRef)
+          ]);
+
+          if (chargesSnap.exists()) {
+            const fetchedCharges = chargesSnap.data() as ChargesType;
+            setCharges(fetchedCharges);
+            if (fetchedCharges.deliveryCharge === 0) {
+              setShowFreeDeliveryAnimation(true);
+            }
           }
+
+          if (offerSnap.exists()) {
+            setOffer(offerSnap.data() as OfferType);
+          }
+
+        } catch (error) {
+            console.error("Failed to fetch settings:", error);
+            toast({
+                variant: "destructive",
+                title: "Error",
+                description: "Could not fetch order settings."
+            });
+        } finally {
+            setIsFetching(false);
         }
         
         // Load customer details from local storage
@@ -135,9 +157,7 @@ export default function CheckoutDialog({
         }
       }
     }
-    if (db) {
-      fetchChargesAndDetails();
-    }
+    fetchSettings();
   }, [open, db, toast, form]);
 
 
@@ -212,7 +232,7 @@ export default function CheckoutDialog({
             </Alert>
           )}
 
-          {isFetchingCharges ? (
+          {isFetching ? (
              <div className="flex items-center justify-center h-24">
                 <Loader2 className="h-6 w-6 animate-spin" />
              </div>
@@ -248,6 +268,15 @@ export default function CheckoutDialog({
                   <span className="text-muted-foreground">Delivery Charge</span>
                   <span>Rs.{deliveryCharge.toFixed(2)}</span>
               </div>
+                {calculatedDiscount > 0 && offer && (
+                    <div className="flex justify-between text-sm text-green-600 dark:text-green-400">
+                        <span className="flex items-center gap-1">
+                            <Tag className="h-4 w-4" />
+                            {offer.name}
+                        </span>
+                        <span>-Rs.{calculatedDiscount.toFixed(2)}</span>
+                    </div>
+                )}
               <Separator />
               <div className="flex justify-between font-bold text-base">
                   <span>Grand Total</span>
@@ -326,7 +355,7 @@ export default function CheckoutDialog({
                 )}
               />
               <DialogFooter>
-                <Button type="submit" className="w-full" disabled={isSubmitting || isFetchingCharges || !isShopOpen || isBelowMinimumOrder}>
+                <Button type="submit" className="w-full" disabled={isSubmitting || isFetching || !isShopOpen || isBelowMinimumOrder}>
                   {isSubmitting ? (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   ) : null}

@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { getFirestore, addDoc, serverTimestamp, getDoc, doc, collection, runTransaction, Timestamp } from 'firebase/firestore';
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import { firebaseConfig } from '@/firebase/config';
-import type { CartItemType, OrderType, ChargesType } from '@/lib/types';
+import type { CartItemType, OrderType, ChargesType, OfferType } from '@/lib/types';
 
 // Server-side Firebase initialization
 function getDb() {
@@ -45,12 +45,14 @@ export async function placeOrder(
   
   try {
     const newOrderId = await runTransaction(db, async (transaction) => {
-      // 1. Get charges and counter in one transaction read
+      // 1. Get charges, offer, and counter in one transaction read
       const chargesRef = doc(db, 'settings', 'charges');
+      const offerRef = doc(db, 'settings', 'offer');
       const counterRef = doc(db, 'settings', 'orderCounter');
       
-      const [chargesSnap, counterSnap] = await Promise.all([
+      const [chargesSnap, offerSnap, counterSnap] = await Promise.all([
         transaction.get(chargesRef),
+        transaction.get(offerRef),
         transaction.get(counterRef)
       ]);
 
@@ -68,7 +70,30 @@ export async function placeOrder(
             finalParcelCharge = chargesData.parcelCharge || 0;
         }
       }
-      const totalAmount = itemsTotalPrice + finalParcelCharge + deliveryCharge;
+      
+      // --- Handle Offer ---
+      let offerDetails = null;
+      let calculatedDiscount = 0;
+      let preDiscountTotal = itemsTotalPrice + finalParcelCharge + deliveryCharge;
+      if (offerSnap.exists()) {
+          const offerData = offerSnap.data() as OfferType;
+          if (offerData.isActive) {
+              if (offerData.type === 'percentage') {
+                  calculatedDiscount = (itemsTotalPrice * offerData.value) / 100;
+              } else { // fixed
+                  calculatedDiscount = offerData.value;
+              }
+              // Ensure discount doesn't exceed the total price of items
+              calculatedDiscount = Math.min(calculatedDiscount, itemsTotalPrice);
+
+              offerDetails = {
+                  name: offerData.name,
+                  discount: calculatedDiscount,
+              };
+          }
+      }
+      
+      const totalAmount = preDiscountTotal - calculatedDiscount;
 
       // --- Handle Counter ---
       const lastOrderNumber = counterSnap.exists() ? counterSnap.data().lastOrderNumber : 0;
@@ -85,6 +110,7 @@ export async function placeOrder(
         itemsTotalPrice,
         parcelCharge: finalParcelCharge,
         deliveryCharge,
+        offer: offerDetails,
         totalAmount,
       };
 

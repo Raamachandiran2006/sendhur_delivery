@@ -14,7 +14,7 @@ import {
   SidebarMenuItem,
   SidebarMenuButton,
 } from '@/components/ui/sidebar';
-import { ClipboardList, LayoutGrid, ShoppingBag, Settings, History, BellRing } from 'lucide-react';
+import { ClipboardList, LayoutGrid, ShoppingBag, Settings, History, BellRing, Tag } from 'lucide-react';
 import { Button } from './ui/button';
 import { AdminProvider, useAdmin } from '@/context/AdminProvider';
 import { cn } from '@/lib/utils';
@@ -73,6 +73,18 @@ function AdminSidebarInner({ children }: { children: React.ReactNode }) {
                 <Link href="/adminsendhur/menu">
                   <LayoutGrid />
                   <span>Menu</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+             <SidebarMenuItem>
+              <SidebarMenuButton
+                asChild
+                isActive={pathname.startsWith('/adminsendhur/offer')}
+                tooltip="Offer"
+              >
+                <Link href="/adminsendhur/offer">
+                  <Tag />
+                  <span>Offer</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>

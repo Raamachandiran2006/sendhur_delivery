@@ -44,6 +44,10 @@ export interface OrderType {
   itemsTotalPrice: number;
   parcelCharge: number;
   deliveryCharge: number;
+  offer: {
+    name: string;
+    discount: number;
+  } | null;
   totalAmount: number;
   isSeen?: boolean;
 }
@@ -58,4 +62,12 @@ export interface ChargesType {
     startTime?: string;
     closeTime?: string;
     minimumOrderValue?: number;
+}
+
+export interface OfferType {
+    name: string;
+    description: string;
+    type: 'percentage' | 'fixed';
+    value: number;
+    isActive: boolean;
 }
