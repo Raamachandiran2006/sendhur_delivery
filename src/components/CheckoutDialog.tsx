@@ -33,6 +33,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Clock, Info } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
 
 const formSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters.'),
@@ -60,6 +61,7 @@ export default function CheckoutDialog({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [charges, setCharges] = useState<ChargesType | null>(null);
   const [isFetchingCharges, setIsFetchingCharges] = useState(true);
+  const [showFreeDeliveryAnimation, setShowFreeDeliveryAnimation] = useState(false);
 
   const form = useForm<CheckoutFormValues>({
     resolver: zodResolver(formSchema),
@@ -70,6 +72,28 @@ export default function CheckoutDialog({
       landmark: '',
     },
   });
+
+  const parcelCharge = useMemo(() => {
+    if (!charges) return 0;
+    if (charges.isParcelChargePerItem) {
+      return (charges.parcelCharge || 0) * totalItems;
+    }
+    return charges.parcelCharge || 0;
+  }, [charges, totalItems]);
+
+  const deliveryCharge = useMemo(() => charges?.deliveryCharge ?? 0, [charges]);
+  
+  const hasFreeDelivery = deliveryCharge === 0;
+
+  const totalAmount = totalPrice + parcelCharge + deliveryCharge;
+  
+  const minimumOrderValue = useMemo(() => charges?.minimumOrderValue ?? 0, [charges]);
+  const isBelowMinimumOrder = useMemo(() => {
+    if (minimumOrderValue > 0) {
+      return totalPrice < minimumOrderValue;
+    }
+    return false;
+  }, [totalPrice, minimumOrderValue]);
 
   useEffect(() => {
     async function fetchChargesAndDetails() {
@@ -83,6 +107,9 @@ export default function CheckoutDialog({
               if (docSnap.exists()) {
                   const fetchedCharges = docSnap.data() as ChargesType;
                   setCharges(fetchedCharges);
+                  if (fetchedCharges.deliveryCharge === 0) {
+                    setShowFreeDeliveryAnimation(true);
+                  }
               }
           } catch (error) {
               console.error("Failed to fetch charges:", error);
@@ -114,27 +141,15 @@ export default function CheckoutDialog({
   }, [open, db, toast, form]);
 
 
-  const parcelCharge = useMemo(() => {
-    if (!charges) return 0;
-    if (charges.isParcelChargePerItem) {
-      return (charges.parcelCharge || 0) * totalItems;
+  useEffect(() => {
+    let timer: NodeJS.Timeout;
+    if (showFreeDeliveryAnimation) {
+      timer = setTimeout(() => {
+        setShowFreeDeliveryAnimation(false);
+      }, 3000); // Hide after 3 seconds
     }
-    return charges.parcelCharge || 0;
-  }, [charges, totalItems]);
-
-  const deliveryCharge = useMemo(() => charges?.deliveryCharge ?? 0, [charges]);
-  
-  const hasFreeDelivery = deliveryCharge === 0;
-
-  const totalAmount = totalPrice + parcelCharge + deliveryCharge;
-  
-  const minimumOrderValue = useMemo(() => charges?.minimumOrderValue ?? 0, [charges]);
-  const isBelowMinimumOrder = useMemo(() => {
-    if (minimumOrderValue > 0) {
-      return totalPrice < minimumOrderValue;
-    }
-    return false;
-  }, [totalPrice, minimumOrderValue]);
+    return () => clearTimeout(timer);
+  }, [showFreeDeliveryAnimation]);
 
 
   const onSubmit = async (values: CheckoutFormValues) => {
@@ -170,6 +185,9 @@ export default function CheckoutDialog({
   
   const handleDialogChange = (isOpen: boolean) => {
     onOpenChange(isOpen);
+    if (!isOpen) {
+        setShowFreeDeliveryAnimation(false); // Reset on close
+    }
   };
 
 
@@ -200,15 +218,24 @@ export default function CheckoutDialog({
              </div>
           ): (
             <div className="space-y-3 py-4">
-              {hasFreeDelivery && !isFetchingCharges && (
-                 <Alert className="bg-green-100/50 dark:bg-green-900/30 border-green-500/50 text-green-700 dark:text-green-300 animate-in fade-in-50 zoom-in-95">
-                    <PartyPopper className="h-5 w-5 text-primary" />
-                    <AlertTitle className="font-bold">Free Delivery Unlocked!</AlertTitle>
-                    <AlertDescription>
-                        You've earned free delivery on this order.
-                    </AlertDescription>
-                </Alert>
-              )}
+              <AnimatePresence>
+                {showFreeDeliveryAnimation && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.2 } }}
+                    transition={{ type: 'spring', stiffness: 260, damping: 20 }}
+                  >
+                    <Alert className="bg-green-100/50 dark:bg-green-900/30 border-green-500/50 text-green-700 dark:text-green-300">
+                        <PartyPopper className="h-5 w-5 text-primary" />
+                        <AlertTitle className="font-bold">Free Delivery Unlocked!</AlertTitle>
+                        <AlertDescription>
+                            You've earned free delivery on this order.
+                        </AlertDescription>
+                    </Alert>
+                  </motion.div>
+                )}
+              </AnimatePresence>
               <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Items Total</span>
                   <span>Rs.{totalPrice.toFixed(2)}</span>
