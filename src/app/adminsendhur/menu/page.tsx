@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, orderBy, query, FirestoreError, writeBatch, serverTimestamp } from 'firebase/firestore';
+import { collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, orderBy, query, FirestoreError, writeBatch, serverTimestamp, getDocs, where } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import type { MenuItemType, CategoryType } from '@/lib/types';
 import menuImages from '@/lib/menu-images.json';
@@ -118,9 +118,21 @@ export default function AdminMenuPage() {
     }
   });
 
-
   useEffect(() => {
     if (!db) return;
+
+    // Function to ensure default "Combo" category exists
+    const ensureComboCategory = async () => {
+        const comboCategoryQuery = query(collection(db, 'categories'), where('name', '==', 'Combo'));
+        const querySnapshot = await getDocs(comboCategoryQuery);
+        if (querySnapshot.empty) {
+            // "Combo" category doesn't exist, so create it
+            await addDoc(collection(db, 'categories'), { name: 'Combo', order: 0 });
+        }
+    };
+    
+    ensureComboCategory();
+
     const itemsQuery = query(collection(db, 'menu_items'), orderBy('createdAt', 'asc'));
     const itemsUnsubscribe = onSnapshot(
       itemsQuery,

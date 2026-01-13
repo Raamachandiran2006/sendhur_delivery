@@ -83,11 +83,15 @@ export default function Menu() {
       categoriesUnsubscribe();
     };
   }, [db, categories.length, menuData.length]);
+  
+  const menuCategories = categories.filter(c => c.name !== 'Combo');
 
-  const itemsByCategory = categories.map(({ name }) => ({
+  const itemsByCategory = menuCategories.map(({ name }) => ({
     category: name,
     items: menuData.filter((item) => item.category === name),
   }));
+
+  const comboItems = menuData.filter(item => item.category === 'Combo');
 
   return (
     <section className="container pt-0">
@@ -155,7 +159,7 @@ export default function Menu() {
                 <div className="py-2">
                     <ScrollArea className="w-full whitespace-nowrap no-scrollbar">
                         <div className="flex w-max space-x-2">
-                        {categories.map((category) => (
+                        {menuCategories.map((category) => (
                             <Button
                                 key={category.id}
                                 variant={activeCategory === category.name ? 'default' : 'outline'}
@@ -172,11 +176,21 @@ export default function Menu() {
         </div>
 
         <TabsContent value="combo">
+           {loading ? (
+             <Skeleton className="h-40 w-full" />
+           ) : comboItems.length > 0 ? (
+             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                {comboItems.map((item) => (
+                    <MenuItemCard key={item.id} item={item} />
+                ))}
+             </div>
+           ) : (
             <Card>
                 <CardContent className="pt-6">
                     <p className="text-center text-muted-foreground">There are no combos currently available. Please check back later!</p>
                 </CardContent>
             </Card>
+           )}
         </TabsContent>
         <TabsContent value="menu" className="-mt-4">
             <div className="space-y-12">
