@@ -161,7 +161,7 @@ export default function Menu() {
         </div>
       )}
 
-      <div className="relative mt-4 mb-4 text-left rounded-lg bg-gradient-to-b from-primary to-accent text-primary-foreground overflow-hidden h-14 flex items-center justify-center">
+      <div className="relative mt-4 mb-4 text-left rounded-lg bg-gradient-to-b from-primary to-accent text-primary-foreground overflow-hidden h-14 flex items-center justify-start px-4">
         <div className="absolute inset-0 z-0">
             <span className="absolute top-[10%] left-[5%] text-lg sm:text-2xl opacity-20">🍕</span>
             <span className="absolute top-[20%] left-[80%] text-xl sm:text-4xl opacity-20">🍕</span>
@@ -171,7 +171,7 @@ export default function Menu() {
             <span className="absolute top-[90%] left-[50%] text-lg sm:text-3xl opacity-20">🍕</span>
             <span className="absolute top-[5%] left-[95%] text-lg sm:text-2xl opacity-20">🍕</span>
         </div>
-        <div className="relative z-10 text-base sm:text-xl font-bold tracking-tight font-headline p-2 sm:p-4 text-center w-full">
+        <div className="relative z-10 text-base sm:text-xl font-bold tracking-tight font-headline p-2 sm:p-4 w-full">
             <AnimatePresence mode="wait">
                 <motion.h2
                     key={adIndex}
@@ -179,7 +179,7 @@ export default function Menu() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -20 }}
                     transition={{ duration: 0.5 }}
-                    className="flex items-center justify-center"
+                    className="flex items-center justify-start"
                 >
                     {adTexts[adIndex]}
                     {adIndex === 0 && <MapPin className="inline-block ml-2 h-5 w-5 sm:h-6 sm:w-6" />}
