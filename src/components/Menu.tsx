@@ -148,7 +148,7 @@ export default function Menu() {
       <Tabs defaultValue="menu" className="w-full" onValueChange={setActiveTab}>
         <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm pt-2 mb-4">
             <TabsList className="grid w-full grid-cols-2 h-10">
-                <TabsTrigger value="offers">Offers</TabsTrigger>
+                <TabsTrigger value="combo">Combo</TabsTrigger>
                 <TabsTrigger value="menu">Menu</TabsTrigger>
             </TabsList>
             {activeTab === 'menu' && (
@@ -171,10 +171,10 @@ export default function Menu() {
             )}
         </div>
 
-        <TabsContent value="offers">
+        <TabsContent value="combo">
             <Card>
                 <CardContent className="pt-6">
-                    <p className="text-center text-muted-foreground">There are no offers currently available. Please check back later!</p>
+                    <p className="text-center text-muted-foreground">There are no combos currently available. Please check back later!</p>
                 </CardContent>
             </Card>
         </TabsContent>
