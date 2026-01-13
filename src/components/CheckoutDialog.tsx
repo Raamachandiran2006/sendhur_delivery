@@ -83,17 +83,6 @@ export default function CheckoutDialog({
               if (docSnap.exists()) {
                   const fetchedCharges = docSnap.data() as ChargesType;
                   setCharges(fetchedCharges);
-                  if (fetchedCharges.deliveryCharge === 0) {
-                    toast({
-                        title: (
-                            <div className="flex items-center">
-                                <PartyPopper className="mr-2 h-5 w-5 text-primary" />
-                                <span className="font-bold">Free Delivery Unlocked!</span>
-                            </div>
-                        ),
-                        description: "You've earned free delivery on this order.",
-                    });
-                  }
               }
           } catch (error) {
               console.error("Failed to fetch charges:", error);
@@ -134,6 +123,8 @@ export default function CheckoutDialog({
   }, [charges, totalItems]);
 
   const deliveryCharge = useMemo(() => charges?.deliveryCharge ?? 0, [charges]);
+  
+  const hasFreeDelivery = deliveryCharge === 0;
 
   const totalAmount = totalPrice + parcelCharge + deliveryCharge;
   
@@ -209,6 +200,15 @@ export default function CheckoutDialog({
              </div>
           ): (
             <div className="space-y-3 py-4">
+              {hasFreeDelivery && !isFetchingCharges && (
+                 <Alert className="bg-green-100/50 dark:bg-green-900/30 border-green-500/50 text-green-700 dark:text-green-300 animate-in fade-in-50 zoom-in-95">
+                    <PartyPopper className="h-5 w-5 text-primary" />
+                    <AlertTitle className="font-bold">Free Delivery Unlocked!</AlertTitle>
+                    <AlertDescription>
+                        You've earned free delivery on this order.
+                    </AlertDescription>
+                </Alert>
+              )}
               <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Items Total</span>
                   <span>Rs.{totalPrice.toFixed(2)}</span>
