@@ -237,7 +237,7 @@ export default function CheckoutDialog({
                 <Loader2 className="h-6 w-6 animate-spin" />
              </div>
           ): (
-            <div className="space-y-3 py-4">
+            <div className="space-y-2 py-2">
               <AnimatePresence>
                 {showFreeDeliveryAnimation && (
                   <motion.div
@@ -277,7 +277,7 @@ export default function CheckoutDialog({
                         <span>-Rs.{calculatedDiscount.toFixed(2)}</span>
                     </div>
                 )}
-              <Separator />
+              <Separator className="my-2" />
               <div className="flex justify-between font-bold text-base">
                   <span>Grand Total</span>
                   <span>Rs.{totalAmount.toFixed(2)}</span>
@@ -298,7 +298,7 @@ export default function CheckoutDialog({
           <Separator />
 
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
               <FormField
                 control={form.control}
                 name="name"
@@ -354,7 +354,7 @@ export default function CheckoutDialog({
                   </FormItem>
                 )}
               />
-              <DialogFooter>
+              <DialogFooter className="pt-2">
                 <Button type="submit" className="w-full" disabled={isSubmitting || isFetching || !isShopOpen || isBelowMinimumOrder}>
                   {isSubmitting ? (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
