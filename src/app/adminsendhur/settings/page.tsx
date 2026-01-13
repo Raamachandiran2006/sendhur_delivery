@@ -33,6 +33,7 @@ const formSchema = z.object({
   parcelCharge: z.coerce.number().min(0, 'Parcel charge must be a positive number.'),
   isParcelChargePerItem: z.boolean().default(false),
   deliveryCharge: z.coerce.number().min(0, 'Delivery charge must be a positive number.'),
+  minimumOrderValue: z.coerce.number().min(0, 'Minimum order value must be a positive number.').optional(),
   latitude: z.coerce.number().min(-90).max(90, 'Invalid latitude.'),
   longitude: z.coerce.number().min(-180).max(180, 'Invalid longitude.'),
   serviceRadius: z.coerce.number().min(0, 'Service radius must be a positive number.'),
@@ -54,6 +55,7 @@ export default function AdminSettingsPage() {
       parcelCharge: 0,
       isParcelChargePerItem: false,
       deliveryCharge: 0,
+      minimumOrderValue: 0,
       latitude: 0,
       longitude: 0,
       serviceRadius: 0,
@@ -74,6 +76,7 @@ export default function AdminSettingsPage() {
             parcelCharge: data.parcelCharge || 0,
             isParcelChargePerItem: data.isParcelChargePerItem || false,
             deliveryCharge: data.deliveryCharge || 0,
+            minimumOrderValue: data.minimumOrderValue || 0,
             latitude: data.latitude || 0,
             longitude: data.longitude || 0,
             serviceRadius: data.serviceRadius || 0,
@@ -174,6 +177,22 @@ export default function AdminSettingsPage() {
                 <div>
                   <h3 className="text-lg font-medium mb-2">Order Charges</h3>
                    <div className="space-y-4 rounded-md border p-4">
+                      <FormField
+                        control={form.control}
+                        name="minimumOrderValue"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Minimum Order Value (Rs.)</FormLabel>
+                            <FormControl>
+                              <Input type="number" step="0.01" placeholder="e.g. 150" {...field} />
+                            </FormControl>
+                             <FormDescription>
+                                The subtotal of items required to place an order. Set to 0 to disable.
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
                       <FormField
                         control={form.control}
                         name="parcelCharge"

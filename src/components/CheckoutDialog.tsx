@@ -32,7 +32,7 @@ import { Separator } from './ui/separator';
 import { doc, getDoc } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Clock } from 'lucide-react';
+import { Clock, Info } from 'lucide-react';
 
 const formSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters.'),
@@ -124,6 +124,14 @@ export default function CheckoutDialog({
   const deliveryCharge = useMemo(() => charges?.deliveryCharge ?? 0, [charges]);
 
   const totalAmount = totalPrice + parcelCharge + deliveryCharge;
+  
+  const minimumOrderValue = useMemo(() => charges?.minimumOrderValue ?? 0, [charges]);
+  const isBelowMinimumOrder = useMemo(() => {
+    if (minimumOrderValue > 0) {
+      return totalPrice < minimumOrderValue;
+    }
+    return false;
+  }, [totalPrice, minimumOrderValue]);
 
 
   const onSubmit = async (values: CheckoutFormValues) => {
@@ -208,6 +216,16 @@ export default function CheckoutDialog({
               </div>
             </div>
           )}
+
+          {isBelowMinimumOrder && (
+            <Alert>
+                <Info className="h-4 w-4" />
+                <AlertTitle>Minimum Order</AlertTitle>
+                <AlertDescription>
+                    The minimum order value is Rs.{minimumOrderValue.toFixed(2)}. Please add more items to your cart.
+                </AlertDescription>
+            </Alert>
+          )}
           
           <Separator />
 
@@ -269,7 +287,7 @@ export default function CheckoutDialog({
                 )}
               />
               <DialogFooter>
-                <Button type="submit" className="w-full" disabled={isSubmitting || isFetchingCharges || !isShopOpen}>
+                <Button type="submit" className="w-full" disabled={isSubmitting || isFetchingCharges || !isShopOpen || isBelowMinimumOrder}>
                   {isSubmitting ? (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   ) : null}

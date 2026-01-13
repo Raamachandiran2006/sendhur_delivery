@@ -57,4 +57,5 @@ export interface ChargesType {
     serviceRadius?: number;
     startTime?: string;
     closeTime?: string;
+    minimumOrderValue?: number;
 }
