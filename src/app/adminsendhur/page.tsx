@@ -49,12 +49,19 @@ export default function AdminSendhurPage() {
       q,
       (querySnapshot) => {
         const ordersData: OrderType[] = [];
+        let newUnseenOrder = false;
         querySnapshot.forEach((doc) => {
           const order = { id: doc.id, ...(doc.data() as Omit<OrderType, 'id'>) };
+          if (order.status === 'PLACED' && !order.isSeen) {
+            newUnseenOrder = true;
+          }
           ordersData.push(order);
         });
 
         setOrders(ordersData);
+        if (newUnseenOrder) {
+            playRingtone();
+        }
         setLoading(false);
       },
       (error: FirestoreError) => {
@@ -69,16 +76,10 @@ export default function AdminSendhurPage() {
     );
 
     return () => unsubscribe();
-  }, [toast, db]);
+  }, [toast, db, playRingtone]);
   
-  useEffect(() => {
-    if (hasUnseenOrder) {
-      playRingtone();
-    }
-  }, [hasUnseenOrder, playRingtone]);
-
   const handleMarkAllAsSeen = async () => {
-    if (!db || !hasUnseenOrder) return;
+    if (!db) return;
     
     stopRingtone(); // Stop the sound immediately
 
@@ -133,11 +134,11 @@ export default function AdminSendhurPage() {
     const upiUrl = `upi://pay?pa=${upiId}&pn=${encodeURIComponent(payeeName)}&am=${amount}&cu=INR&tn=Order%20%23${order.numericId}`;
     
     let phoneNumber = order.customer.phone.replace(/[^0-9]/g, '');
-    if (phoneNumber.length === 10) {
+    if (!phoneNumber.startsWith('91') && phoneNumber.length === 10) {
         phoneNumber = `91${phoneNumber}`;
     }
 
-    const message = `Hello from Sendhur Juice and Snacks! 
+    const message = `Hello from Sendhur Juice and Snacks!
 Your total for order #${order.numericId} is Rs.${amount}.
 
 Click to pay:
