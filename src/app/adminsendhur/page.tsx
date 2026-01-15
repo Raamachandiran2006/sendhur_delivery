@@ -28,7 +28,7 @@ import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { Loader2, Tag } from 'lucide-react';
+import { Loader2, Tag, Send } from 'lucide-react';
 import { useAdmin } from '@/context/AdminProvider';
 
 export default function AdminSendhurPage() {
@@ -118,6 +118,25 @@ export default function AdminSendhurPage() {
       });
     }
   };
+  
+  const handleSendPaymentLink = (order: OrderType) => {
+    const upiId = 'sendhurjuiceandsnacks@okaxis';
+    const payeeName = 'Sendhur Juice and Snacks';
+    const amount = order.totalAmount.toFixed(2);
+    
+    const upiUrl = `upi://pay?pa=${upiId}&pn=${encodeURIComponent(payeeName)}&am=${amount}&cu=INR&tn=Order #${order.numericId}`;
+    
+    let phoneNumber = order.customer.phone.replace(/[^0-9]/g, '');
+    if (phoneNumber.length === 10) {
+        phoneNumber = `91${phoneNumber}`;
+    }
+
+    const message = `Hello! Here is the payment link for your order #${order.numericId} at Sendhur Juice and Snacks. Total amount: Rs.${amount}. Please click the link to pay: ${upiUrl}`;
+
+    const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
+
+    window.open(whatsappUrl, '_blank');
+  };
 
   const getStatusBadgeVariant = (status: OrderStatus) => {
     switch (status) {
@@ -158,9 +177,15 @@ export default function AdminSendhurPage() {
         );
       case 'CONFIRMED':
         return (
-          <Button className="w-full" onClick={() => handleStatusChange(order.id, 'OUT_FOR_DELIVERY')}>
-            Ready for Delivery
-          </Button>
+          <div className="flex flex-col sm:flex-row gap-2">
+              <Button className="flex-1" onClick={() => handleStatusChange(order.id, 'OUT_FOR_DELIVERY')}>
+                Ready for Delivery
+              </Button>
+              <Button variant="secondary" className="flex-1" onClick={() => handleSendPaymentLink(order)}>
+                  <Send className="mr-2 h-4 w-4" />
+                  Send Payment Link
+              </Button>
+          </div>
         );
       case 'OUT_FOR_DELIVERY':
       case 'DELIVERED':
