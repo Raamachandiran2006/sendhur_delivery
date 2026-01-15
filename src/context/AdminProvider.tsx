@@ -1,13 +1,13 @@
 'use client';
 
-import React, { createContext, useContext, useState, useRef, useEffect } from 'react';
+import React, { createContext, useContext, useState, useRef, useEffect, useCallback } from 'react';
 import { useFirestore } from '@/firebase';
 import { collection, query, where, onSnapshot, FirestoreError } from 'firebase/firestore';
-import type { OrderType } from '@/lib/types';
 
 interface AdminContextType {
   isRinging: boolean;
   hasUnseenOrder: boolean;
+  playRingtone: () => void;
   stopRingtone: () => void;
 }
 
@@ -21,7 +21,7 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   
   useEffect(() => {
     // Initialize Audio on the client side
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && !audioRef.current) {
       audioRef.current = new Audio('/ringtone.mp3');
       audioRef.current.loop = true;
     }
@@ -39,12 +39,9 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
         const hasNew = !querySnapshot.empty;
         setHasUnseenOrder(hasNew);
-        if (hasNew && audioRef.current && audioRef.current.paused) {
-            audioRef.current.play().catch(e => console.error("Audio play failed:", e));
-            setIsRinging(true);
-        } else if (!hasNew && audioRef.current && !audioRef.current.paused) {
-            audioRef.current.pause();
-            setIsRinging(false);
+        if (!hasNew && audioRef.current && !audioRef.current.paused) {
+          audioRef.current.pause();
+          setIsRinging(false);
         }
     },
     (error: FirestoreError) => {
@@ -53,17 +50,24 @@ export const AdminProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
     return () => unsubscribe();
   }, [db]);
+  
+  const playRingtone = useCallback(() => {
+    if (audioRef.current && audioRef.current.paused) {
+      audioRef.current.play().catch(e => console.error("Audio play failed:", e));
+      setIsRinging(true);
+    }
+  }, []);
 
-  const stopRingtone = () => {
+  const stopRingtone = useCallback(() => {
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
     }
     setIsRinging(false);
-  };
+  }, []);
   
   return (
-    <AdminContext.Provider value={{ isRinging, hasUnseenOrder, stopRingtone }}>
+    <AdminContext.Provider value={{ isRinging, hasUnseenOrder, playRingtone, stopRingtone }}>
       {children}
     </AdminContext.Provider>
   );

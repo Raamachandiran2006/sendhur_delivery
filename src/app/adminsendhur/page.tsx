@@ -36,7 +36,7 @@ export default function AdminSendhurPage() {
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
   const db = useFirestore();
-  const { stopRingtone, hasUnseenOrder } = useAdmin();
+  const { stopRingtone, playRingtone, hasUnseenOrder } = useAdmin();
 
   useEffect(() => {
     if (!db) return;
@@ -71,6 +71,12 @@ export default function AdminSendhurPage() {
     return () => unsubscribe();
   }, [toast, db]);
   
+  useEffect(() => {
+    if (hasUnseenOrder) {
+      playRingtone();
+    }
+  }, [hasUnseenOrder, playRingtone]);
+
   const handleMarkAllAsSeen = async () => {
     if (!db || !hasUnseenOrder) return;
     
@@ -134,7 +140,8 @@ export default function AdminSendhurPage() {
     const message = `Hello from Sendhur Juice and Snacks! 
 Your total for order #${order.numericId} is Rs.${amount}.
 
-Click to pay: ${upiUrl}`;
+Click to pay:
+${upiUrl}`;
 
     const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
 
