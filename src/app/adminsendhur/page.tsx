@@ -124,14 +124,17 @@ export default function AdminSendhurPage() {
     const payeeName = 'Sendhur Juice and Snacks';
     const amount = order.totalAmount.toFixed(2);
     
-    const upiUrl = `upi://pay?pa=${upiId}&pn=${encodeURIComponent(payeeName)}&am=${amount}&cu=INR&tn=Order #${order.numericId}`;
+    const upiUrl = `upi://pay?pa=${upiId}&pn=${encodeURIComponent(payeeName)}&am=${amount}&cu=INR&tn=Order%20%23${order.numericId}`;
     
     let phoneNumber = order.customer.phone.replace(/[^0-9]/g, '');
     if (phoneNumber.length === 10) {
         phoneNumber = `91${phoneNumber}`;
     }
 
-    const message = `Hello! Here is the payment link for your order #${order.numericId} at Sendhur Juice and Snacks. Total amount: Rs.${amount}. Please click the link to pay: ${upiUrl}`;
+    const message = `Hello from Sendhur Juice and Snacks! 
+Your total for order #${order.numericId} is Rs.${amount}.
+
+Click to pay: ${upiUrl}`;
 
     const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
 
