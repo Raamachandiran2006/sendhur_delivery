@@ -132,18 +132,20 @@ export default function AdminSendhurPage() {
     const amount = order.totalAmount.toFixed(2);
     
     const upiUrl = `upi://pay?pa=${upiId}&pn=${encodeURIComponent(payeeName)}&am=${amount}&cu=INR&tn=Order%20%23${order.numericId}`;
+    
+    const messageToCopy = `Hi! Please complete the payment of Rs.${amount} for your order (#${order.numericId}) from Sendhur Juice and Snacks.\n\nPayment Link: ${upiUrl}`;
 
-    navigator.clipboard.writeText(upiUrl).then(() => {
+    navigator.clipboard.writeText(messageToCopy).then(() => {
         toast({
-            title: 'Link Copied!',
-            description: 'The UPI payment link has been copied to your clipboard.',
+            title: 'Payment Message Copied!',
+            description: 'The payment message has been copied to your clipboard.',
         });
     }).catch(err => {
         console.error('Failed to copy text: ', err);
         toast({
             variant: 'destructive',
             title: 'Copy Failed',
-            description: 'Could not copy the link. Please try again.',
+            description: 'Could not copy the payment message. Please try again.',
         });
     });
   };
