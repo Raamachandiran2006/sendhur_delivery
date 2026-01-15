@@ -28,7 +28,7 @@ import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { Loader2, Tag, Send } from 'lucide-react';
+import { Loader2, Tag, Copy } from 'lucide-react';
 import { useAdmin } from '@/context/AdminProvider';
 
 export default function AdminSendhurPage() {
@@ -126,34 +126,26 @@ export default function AdminSendhurPage() {
     }
   };
   
-  const handleSendPaymentLink = (order: OrderType) => {
+  const handleCopyPaymentLink = (order: OrderType) => {
     const upiId = 'sendhurjuiceandsnacks@okaxis';
     const payeeName = 'Sendhur Juice and Snacks';
     const amount = order.totalAmount.toFixed(2);
     
     const upiUrl = `upi://pay?pa=${upiId}&pn=${encodeURIComponent(payeeName)}&am=${amount}&cu=INR&tn=Order%20%23${order.numericId}`;
-    
-    // 1. Remove all non-digit characters, including '+'
-    let phoneNumber = order.customer.phone.replace(/\D/g, '');
-    
-    // 2. Check if it's a 10-digit number (common Indian mobile number length) and prepend '91'
-    if (phoneNumber.length === 10) {
-        phoneNumber = `91${phoneNumber}`;
-    }
-    // No 'else if' needed; if it already has '91' and is 12 digits, it will be used as is.
 
-    const message = `Hello from Sendhur Juice and Snacks!
-
-Your total for order #${order.numericId} is Rs.${amount}.
-
-Please click the link below to pay:
-
-
-${upiUrl}`;
-
-    const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
-
-    window.open(whatsappUrl, '_blank');
+    navigator.clipboard.writeText(upiUrl).then(() => {
+        toast({
+            title: 'Link Copied!',
+            description: 'The UPI payment link has been copied to your clipboard.',
+        });
+    }).catch(err => {
+        console.error('Failed to copy text: ', err);
+        toast({
+            variant: 'destructive',
+            title: 'Copy Failed',
+            description: 'Could not copy the link. Please try again.',
+        });
+    });
   };
 
   const getStatusBadgeVariant = (status: OrderStatus) => {
@@ -199,9 +191,9 @@ ${upiUrl}`;
               <Button className="flex-1" onClick={() => handleStatusChange(order.id, 'OUT_FOR_DELIVERY')}>
                 Ready for Delivery
               </Button>
-              <Button variant="secondary" className="flex-1" onClick={() => handleSendPaymentLink(order)}>
-                  <Send className="mr-2 h-4 w-4" />
-                  Send Payment Link
+              <Button variant="secondary" className="flex-1" onClick={() => handleCopyPaymentLink(order)}>
+                  <Copy className="mr-2 h-4 w-4" />
+                  Copy Payment Link
               </Button>
           </div>
         );
