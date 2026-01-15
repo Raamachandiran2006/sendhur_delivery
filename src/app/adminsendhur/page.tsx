@@ -141,7 +141,8 @@ export default function AdminSendhurPage() {
     const message = `Hello from Sendhur Juice and Snacks!
 Your total for order #${order.numericId} is Rs.${amount}.
 
-Click to pay:
+Please click the link below to pay:
+
 ${upiUrl}`;
 
     const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
