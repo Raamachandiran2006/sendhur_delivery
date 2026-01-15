@@ -133,15 +133,21 @@ export default function AdminSendhurPage() {
     
     const upiUrl = `upi://pay?pa=${upiId}&pn=${encodeURIComponent(payeeName)}&am=${amount}&cu=INR&tn=Order%20%23${order.numericId}`;
     
-    let phoneNumber = order.customer.phone.replace(/[^0-9]/g, '');
-    if (!phoneNumber.startsWith('91') && phoneNumber.length === 10) {
+    // 1. Remove all non-digit characters, including '+'
+    let phoneNumber = order.customer.phone.replace(/\D/g, '');
+    
+    // 2. Check if it's a 10-digit number (common Indian mobile number length) and prepend '91'
+    if (phoneNumber.length === 10) {
         phoneNumber = `91${phoneNumber}`;
     }
+    // No 'else if' needed; if it already has '91' and is 12 digits, it will be used as is.
 
     const message = `Hello from Sendhur Juice and Snacks!
+
 Your total for order #${order.numericId} is Rs.${amount}.
 
 Please click the link below to pay:
+
 
 ${upiUrl}`;
 
