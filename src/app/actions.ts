@@ -67,11 +67,21 @@ export async function placeOrder(
         const chargesData = chargesSnap.data() as ChargesType;
         deliveryCharge = chargesData.deliveryCharge || 0;
 
+        // Regular parcel charge
         if (chargesData.isParcelChargePerItem) {
             const totalQuantity = cartItems.reduce((sum, item) => sum + item.quantity, 0);
             finalParcelCharge = (chargesData.parcelCharge || 0) * totalQuantity;
         } else {
             finalParcelCharge = chargesData.parcelCharge || 0;
+        }
+
+        // Extra parcel charge
+        if (chargesData.extraParcelCharge && chargesData.extraParcelChargeItemIds) {
+            cartItems.forEach(cartItem => {
+                if (chargesData.extraParcelChargeItemIds?.includes(cartItem.id)) {
+                    finalParcelCharge += (chargesData.extraParcelCharge || 0) * cartItem.quantity;
+                }
+            });
         }
       }
       

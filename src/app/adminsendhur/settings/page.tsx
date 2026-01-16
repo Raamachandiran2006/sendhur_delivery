@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { collection, doc, getDoc, onSnapshot, query, setDoc, orderBy } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { useFirestore } from '@/firebase';
 import {
@@ -25,9 +25,22 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Loader2 } from 'lucide-react';
-import type { ChargesType } from '@/lib/types';
+import { Loader2, Check, ChevronsUpDown } from 'lucide-react';
+import type { ChargesType, MenuItemType } from '@/lib/types';
 import { Switch } from '@/components/ui/switch';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from '@/components/ui/command';
+import { cn } from '@/lib/utils';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Badge } from '@/components/ui/badge';
+
 
 const formSchema = z.object({
   parcelCharge: z.coerce.number().min(0, 'Parcel charge must be a positive number.'),
@@ -39,6 +52,8 @@ const formSchema = z.object({
   serviceRadius: z.coerce.number().min(0, 'Service radius must be a positive number.'),
   startTime: z.string().optional(),
   closeTime: z.string().optional(),
+  extraParcelCharge: z.coerce.number().min(0, 'Extra parcel charge must be a positive number.').optional(),
+  extraParcelChargeItemIds: z.array(z.string()).optional(),
 });
 
 type SettingsFormValues = z.infer<typeof formSchema>;
@@ -48,6 +63,7 @@ export default function AdminSettingsPage() {
   const db = useFirestore();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [menuItems, setMenuItems] = useState<MenuItemType[]>([]);
 
   const form = useForm<SettingsFormValues>({
     resolver: zodResolver(formSchema),
@@ -61,12 +77,24 @@ export default function AdminSettingsPage() {
       serviceRadius: 0,
       startTime: '',
       closeTime: '',
+      extraParcelCharge: 0,
+      extraParcelChargeItemIds: [],
     },
   });
 
   useEffect(() => {
+    if (!db) return;
+
+    const itemsQuery = query(collection(db, 'menu_items'), orderBy('name', 'asc'));
+    const itemsUnsubscribe = onSnapshot(itemsQuery, (snapshot) => {
+      const items: MenuItemType[] = [];
+      snapshot.forEach((doc) => {
+        items.push({ id: doc.id, ...doc.data() } as MenuItemType);
+      });
+      setMenuItems(items);
+    });
+
     async function fetchSettings() {
-      if (!db) return;
       try {
         const settingsRef = doc(db, 'settings', 'charges');
         const docSnap = await getDoc(settingsRef);
@@ -82,6 +110,8 @@ export default function AdminSettingsPage() {
             serviceRadius: data.serviceRadius || 0,
             startTime: data.startTime || '',
             closeTime: data.closeTime || '',
+            extraParcelCharge: data.extraParcelCharge || 0,
+            extraParcelChargeItemIds: data.extraParcelChargeItemIds || [],
           });
         }
       } catch (error) {
@@ -95,7 +125,9 @@ export default function AdminSettingsPage() {
         setLoading(false);
       }
     }
-    if(db) fetchSettings();
+    
+    fetchSettings();
+    return () => itemsUnsubscribe();
   }, [form, toast, db]);
 
   const onSubmit = async (values: SettingsFormValues) => {
@@ -174,6 +206,7 @@ export default function AdminSettingsPage() {
                     </div>
                   </div>
                 </div>
+
                 <div>
                   <h3 className="text-lg font-medium mb-2">Order Charges</h3>
                    <div className="space-y-4 rounded-md border p-4">
@@ -240,6 +273,95 @@ export default function AdminSettingsPage() {
                         )}
                       />
                    </div>
+                </div>
+
+                <div>
+                  <h3 className="text-lg font-medium mb-2">Extra Parcel Charge</h3>
+                  <div className="space-y-4 rounded-md border p-4">
+                     <FormField
+                        control={form.control}
+                        name="extraParcelCharge"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Extra Parcel Charge (Rs.)</FormLabel>
+                            <FormControl>
+                              <Input type="number" step="0.01" placeholder="e.g. 5" {...field} />
+                            </FormControl>
+                             <FormDescription>
+                                An extra charge applied per item for selected items below.
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="extraParcelChargeItemIds"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Items for Extra Charge</FormLabel>
+                                <Popover>
+                                    <PopoverTrigger asChild>
+                                        <FormControl>
+                                            <Button
+                                                variant="outline"
+                                                role="combobox"
+                                                className={cn(
+                                                "w-full justify-between",
+                                                !field.value?.length && "text-muted-foreground"
+                                                )}
+                                            >
+                                                <div className="flex gap-1 flex-wrap">
+                                                  {field.value?.length ? `${field.value.length} selected` : "Select items..."}
+                                                </div>
+                                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                            </Button>
+                                        </FormControl>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
+                                      <Command>
+                                        <CommandInput placeholder="Search items..." />
+                                        <CommandList>
+                                          <CommandEmpty>No items found.</CommandEmpty>
+                                          <CommandGroup>
+                                            <ScrollArea className="h-48">
+                                              {menuItems.map((item) => (
+                                                <CommandItem
+                                                  value={item.name}
+                                                  key={item.id}
+                                                  onSelect={() => {
+                                                    const selected = field.value || [];
+                                                    const isSelected = selected.includes(item.id);
+                                                    if (isSelected) {
+                                                      field.onChange(selected.filter((id) => id !== item.id));
+                                                    } else {
+                                                      field.onChange([...selected, item.id]);
+                                                    }
+                                                  }}
+                                                >
+                                                  <Check
+                                                    className={cn(
+                                                      "mr-2 h-4 w-4",
+                                                      (field.value || []).includes(item.id) ? "opacity-100" : "opacity-0"
+                                                    )}
+                                                  />
+                                                  {item.name}
+                                                </CommandItem>
+                                              ))}
+                                            </ScrollArea>
+                                          </CommandGroup>
+                                        </CommandList>
+                                      </Command>
+                                    </PopoverContent>
+                                </Popover>
+                                <FormDescription>
+                                    Select the items that will have the extra parcel charge applied.
+                                </FormDescription>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                        />
+                  </div>
                 </div>
 
                 <div>

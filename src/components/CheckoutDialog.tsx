@@ -76,11 +76,26 @@ export default function CheckoutDialog({
 
   const parcelCharge = useMemo(() => {
     if (!charges) return 0;
+    
+    // Regular parcel charge
+    let totalParcelCharge = 0;
     if (charges.isParcelChargePerItem) {
-      return (charges.parcelCharge || 0) * totalItems;
+        totalParcelCharge = (charges.parcelCharge || 0) * totalItems;
+    } else {
+        totalParcelCharge = charges.parcelCharge || 0;
     }
-    return charges.parcelCharge || 0;
-  }, [charges, totalItems]);
+    
+    // Extra parcel charge
+    if (charges.extraParcelCharge && charges.extraParcelChargeItemIds) {
+        cartItems.forEach(cartItem => {
+            if (charges.extraParcelChargeItemIds?.includes(cartItem.id)) {
+                totalParcelCharge += (charges.extraParcelCharge || 0) * cartItem.quantity;
+            }
+        });
+    }
+
+    return totalParcelCharge;
+  }, [charges, totalItems, cartItems]);
 
   const deliveryCharge = useMemo(() => charges?.deliveryCharge ?? 0, [charges]);
   
@@ -244,7 +259,7 @@ export default function CheckoutDialog({
                 <Loader2 className="h-6 w-6 animate-spin" />
              </div>
           ): (
-            <div className="space-y-2 py-2">
+            <div className="space-y-1 py-2">
               <AnimatePresence>
                 {showFreeDeliveryAnimation && (
                   <motion.div
@@ -285,7 +300,7 @@ export default function CheckoutDialog({
                     </div>
                 )}
               <Separator className="my-2" />
-              <div className="flex justify-between font-bold text-base">
+              <div className="flex justify-between font-bold text-base pt-1">
                   <span>Grand Total</span>
                   <span>Rs.{totalAmount.toFixed(2)}</span>
               </div>

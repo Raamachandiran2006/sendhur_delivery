@@ -62,6 +62,8 @@ export interface ChargesType {
     startTime?: string;
     closeTime?: string;
     minimumOrderValue?: number;
+    extraParcelCharge?: number;
+    extraParcelChargeItemIds?: string[];
 }
 
 export interface OfferType {
