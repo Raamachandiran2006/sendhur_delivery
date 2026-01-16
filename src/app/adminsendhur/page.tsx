@@ -30,6 +30,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Loader2, Tag, Copy } from 'lucide-react';
 import { useAdmin } from '@/context/AdminProvider';
+import ElapsedTimeTimer from '@/components/ElapsedTimeTimer';
 
 export default function AdminSendhurPage() {
   const [orders, setOrders] = useState<OrderType[]>([]);
@@ -133,7 +134,7 @@ export default function AdminSendhurPage() {
     
     const upiUrl = `upi://pay?pa=${upiId}&pn=${encodeURIComponent(payeeName)}&am=${amount}&cu=INR&tn=Order%20%23${order.numericId}`;
     
-    const messageToCopy = `Hi! Please complete the payment of Rs.${amount} for your order (#${order.numericId}) from Sendhur Juice and Snacks.\n\nPayment Link: ${upiUrl}`;
+    const messageToCopy = `Hi! Please complete the payment of Rs.${amount} for your order (#${order.numericId}) from Sendhur Juice and Snacks.\n\nPayment Link:\n${upiUrl}`;
 
     navigator.clipboard.writeText(messageToCopy).then(() => {
         toast({
@@ -195,7 +196,7 @@ export default function AdminSendhurPage() {
               </Button>
               <Button variant="secondary" className="flex-1" onClick={() => handleCopyPaymentLink(order)}>
                   <Copy className="mr-2 h-4 w-4" />
-                  Copy Payment Link
+                  Copy Payment Message
               </Button>
           </div>
         );
@@ -235,11 +236,15 @@ export default function AdminSendhurPage() {
               <CardHeader>
                 <CardTitle className="flex justify-between items-start">
                   <span>Order #{order.numericId}</span>
-                  <Badge
-                    variant={getStatusBadgeVariant(order.status)}
-                  >
-                    {order.status}
-                  </Badge>
+                  <div className="text-right">
+                    <Badge
+                      variant={getStatusBadgeVariant(order.status)}
+                      className="mb-1"
+                    >
+                      {order.status}
+                    </Badge>
+                    {order.createdAt && <ElapsedTimeTimer startTime={order.createdAt} />}
+                  </div>
                 </CardTitle>
                 <CardDescription>
                   {order.createdAt?.toDate &&
