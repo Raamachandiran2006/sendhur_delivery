@@ -104,7 +104,7 @@ function AdminSidebarInner({ children }: { children: React.ReactNode }) {
         </SidebarContent>
       </Sidebar>
       <SidebarInset>
-        <header className="flex h-12 items-center gap-2 border-b bg-background px-4">
+        <header className="flex h-12 items-center gap-2 border-b bg-background px-4 print:hidden">
           <SidebarTrigger />
           <h1 className="flex-1 text-lg font-semibold">Admin Panel</h1>
           {isRinging && <BellRing className={cn("text-primary animate-pulse")} />}
