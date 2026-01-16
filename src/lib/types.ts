@@ -14,6 +14,7 @@ export interface MenuItemType {
   imageUrl: string;
   createdAt?: Timestamp;
   isAvailable?: boolean;
+  extraParcelCharge?: number;
 }
 
 export interface CartItemType extends MenuItemType {
@@ -62,8 +63,6 @@ export interface ChargesType {
     startTime?: string;
     closeTime?: string;
     minimumOrderValue?: number;
-    extraParcelCharge?: number;
-    extraParcelChargeItemIds?: string[];
 }
 
 export interface OfferType {

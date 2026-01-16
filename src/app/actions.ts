@@ -74,16 +74,14 @@ export async function placeOrder(
         } else {
             finalParcelCharge = chargesData.parcelCharge || 0;
         }
-
-        // Extra parcel charge
-        if (chargesData.extraParcelCharge && chargesData.extraParcelChargeItemIds) {
-            cartItems.forEach(cartItem => {
-                if (chargesData.extraParcelChargeItemIds?.includes(cartItem.id)) {
-                    finalParcelCharge += (chargesData.extraParcelCharge || 0) * cartItem.quantity;
-                }
-            });
-        }
       }
+
+      // Add item-specific extra charges from the cart items themselves
+      cartItems.forEach(cartItem => {
+        if (cartItem.extraParcelCharge) {
+            finalParcelCharge += cartItem.extraParcelCharge * cartItem.quantity;
+        }
+      });
       
       // --- Handle Offer ---
       let offerDetails = null;

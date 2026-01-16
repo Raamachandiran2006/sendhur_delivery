@@ -76,23 +76,21 @@ export default function CheckoutDialog({
 
   const parcelCharge = useMemo(() => {
     if (!charges) return 0;
-    
-    // Regular parcel charge
+
+    // Base parcel charge
     let totalParcelCharge = 0;
     if (charges.isParcelChargePerItem) {
-        totalParcelCharge = (charges.parcelCharge || 0) * totalItems;
+      totalParcelCharge = (charges.parcelCharge || 0) * totalItems;
     } else {
-        totalParcelCharge = charges.parcelCharge || 0;
+      totalParcelCharge = charges.parcelCharge || 0;
     }
-    
-    // Extra parcel charge
-    if (charges.extraParcelCharge && charges.extraParcelChargeItemIds) {
-        cartItems.forEach(cartItem => {
-            if (charges.extraParcelChargeItemIds?.includes(cartItem.id)) {
-                totalParcelCharge += (charges.extraParcelCharge || 0) * cartItem.quantity;
-            }
-        });
-    }
+
+    // Add item-specific extra charges
+    cartItems.forEach((cartItem) => {
+      if (cartItem.extraParcelCharge) {
+        totalParcelCharge += cartItem.extraParcelCharge * cartItem.quantity;
+      }
+    });
 
     return totalParcelCharge;
   }, [charges, totalItems, cartItems]);

@@ -81,6 +81,7 @@ const formSchema = z.object({
   category: z.string().min(1, 'Please select a category.'),
   imageUrl: z.string().optional(),
   isAvailable: z.boolean().default(true),
+  extraParcelCharge: z.coerce.number().min(0, 'Extra charge must be a positive number.').optional(),
 });
 
 type MenuItemFormValues = z.infer<typeof formSchema>;
@@ -108,6 +109,7 @@ export default function AdminMenuPage() {
       category: '',
       imageUrl: '',
       isAvailable: true,
+      extraParcelCharge: 0,
     },
   });
   
@@ -197,10 +199,11 @@ export default function AdminMenuPage() {
         category: editingItem.category,
         imageUrl: editingItem.imageUrl || '',
         isAvailable: editingItem.isAvailable !== false,
+        extraParcelCharge: editingItem.extraParcelCharge || 0,
       });
       setIsItemDialogOpen(true);
     } else {
-      form.reset({ name: '', price: 0, category: '', imageUrl: '', isAvailable: true });
+      form.reset({ name: '', price: 0, category: '', imageUrl: '', isAvailable: true, extraParcelCharge: 0 });
     }
   }, [editingItem, form]);
 
@@ -309,6 +312,7 @@ export default function AdminMenuPage() {
         category: values.category,
         imageUrl: values.imageUrl || '',
         isAvailable: values.isAvailable,
+        extraParcelCharge: values.extraParcelCharge || 0,
       };
 
       if (editingItem) {
@@ -444,6 +448,7 @@ export default function AdminMenuPage() {
                           <TableHead>Name</TableHead>
                           <TableHead>Category</TableHead>
                           <TableHead>Availability</TableHead>
+                          <TableHead>Extra Charge</TableHead>
                           <TableHead className="text-right">Price</TableHead>
                           <TableHead><span className="sr-only">Actions</span></TableHead>
                       </TableRow>
@@ -451,11 +456,11 @@ export default function AdminMenuPage() {
                   <TableBody>
                       {loading ? (
                           <TableRow>
-                              <TableCell colSpan={6} className="text-center">Loading...</TableCell>
+                              <TableCell colSpan={7} className="text-center">Loading...</TableCell>
                           </TableRow>
                       ) : filteredMenuItems.length === 0 ? (
                           <TableRow>
-                            <TableCell colSpan={6} className="text-center">
+                            <TableCell colSpan={7} className="text-center">
                               {filterCategory === 'all' ? 'No items in the menu yet.' : `No items in category "${filterCategory}".`}
                             </TableCell>
                           </TableRow>
@@ -477,6 +482,7 @@ export default function AdminMenuPage() {
                                     aria-label="Toggle item availability"
                                 />
                               </TableCell>
+                              <TableCell>Rs.{(item.extraParcelCharge || 0).toFixed(2)}</TableCell>
                               <TableCell className="text-right">Rs.{item.price.toFixed(2)}</TableCell>
                               <TableCell className="text-right">
                                 <DropdownMenu>
@@ -560,6 +566,22 @@ export default function AdminMenuPage() {
                     <FormControl>
                       <Input type="number" step="0.01" {...field} />
                     </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="extraParcelCharge"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Extra Parcel Charge (Rs.)</FormLabel>
+                    <FormControl>
+                      <Input type="number" step="0.01" {...field} />
+                    </FormControl>
+                    <FormDescription>
+                      An optional extra charge for this specific item.
+                    </FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
