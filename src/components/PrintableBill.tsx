@@ -31,10 +31,10 @@ const PrintableBill: React.FC<PrintableBillProps> = ({ order }) => {
 
         <div className="border-t border-dashed border-black pt-2 mt-2">
             <h2 className="font-bold mb-1 text-xs">Customer:</h2>
-            <p className="text-xs">{order.customer.name}</p>
-            <p className="text-xs">{order.customer.phone}</p>
-            <p className="text-xs">{order.customer.address}</p>
-            {order.customer.landmark && <p className="text-xs">Landmark: {order.customer.landmark}</p>}
+            <p className="text-xs"><strong>Name:</strong> {order.customer.name}</p>
+            <p className="text-xs"><strong>Phone:</strong> {order.customer.phone}</p>
+            <p className="text-xs"><strong>Address:</strong> {order.customer.address}</p>
+            {order.customer.landmark && <p className="text-xs"><strong>Landmark:</strong> {order.customer.landmark}</p>}
         </div>
 
         <table className="w-full text-left my-2 text-xs">
