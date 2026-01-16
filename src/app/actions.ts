@@ -108,8 +108,26 @@ export async function placeOrder(
       const totalAmount = preDiscountTotal - calculatedDiscount;
 
       // --- Handle Counter ---
-      const lastOrderNumber = counterSnap.exists() ? counterSnap.data().lastOrderNumber : 0;
-      const newOrderNumber = lastOrderNumber + 1;
+      const counterData = counterSnap.exists() ? counterSnap.data() : { lastOrderNumber: 0, date: '' };
+      const lastOrderNumber = counterData.lastOrderNumber || 0;
+      const lastOrderDate = counterData.date || '';
+
+      // Get current date in IST (Asia/Kolkata).
+      const now = new Date();
+      // A simple way to get 'YYYY-MM-DD' in a specific timezone without external libraries.
+      const todayIndiaStr = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Kolkata',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).format(now);
+
+      let newOrderNumber;
+      if (lastOrderDate === todayIndiaStr) {
+        newOrderNumber = lastOrderNumber + 1;
+      } else {
+        newOrderNumber = 1; // Reset for the new day
+      }
       
       // --- Create Order ---
       const order: Omit<OrderType, 'id'> = {
@@ -126,14 +144,16 @@ export async function placeOrder(
         totalAmount,
       };
 
-      // 3. Set the new order document with the new ID
-      const newOrderRef = doc(db, 'orders', String(newOrderNumber));
+      // 3. Create a new document reference with an auto-generated ID
+      const newOrderRef = doc(collection(db, 'orders'));
+      
+      // 4. Set the new order document
       transaction.set(newOrderRef, order);
       
-      // 4. Update the counter
-      transaction.set(counterRef, { lastOrderNumber: newOrderNumber }, { merge: true });
+      // 5. Update the counter
+      transaction.set(counterRef, { lastOrderNumber: newOrderNumber, date: todayIndiaStr }, { merge: true });
       
-      return String(newOrderNumber);
+      return newOrderRef.id;
     });
 
     return { success: true, orderId: newOrderId };
