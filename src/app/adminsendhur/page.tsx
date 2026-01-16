@@ -28,13 +28,15 @@ import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { Loader2, Tag, Copy } from 'lucide-react';
+import { Loader2, Tag, Copy, Printer } from 'lucide-react';
 import { useAdmin } from '@/context/AdminProvider';
 import ElapsedTimeTimer from '@/components/ElapsedTimeTimer';
+import PrintableBill from '@/components/PrintableBill';
 
 export default function AdminSendhurPage() {
   const [orders, setOrders] = useState<OrderType[]>([]);
   const [loading, setLoading] = useState(true);
+  const [orderToPrint, setOrderToPrint] = useState<OrderType | null>(null);
   const { toast } = useToast();
   const db = useFirestore();
   const { stopRingtone, playRingtone, hasUnseenOrder } = useAdmin();
@@ -151,6 +153,14 @@ export default function AdminSendhurPage() {
     });
   };
 
+  const handlePrint = (order: OrderType) => {
+    setOrderToPrint(order);
+    setTimeout(() => {
+      window.print();
+      setOrderToPrint(null);
+    }, 100);
+  };
+
   const getStatusBadgeVariant = (status: OrderStatus) => {
     switch (status) {
       case 'CANCELLED':
@@ -209,115 +219,125 @@ export default function AdminSendhurPage() {
   };
 
   return (
-    <div className="container mx-auto py-8">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-3xl font-bold">Live Orders</h1>
-        {hasUnseenOrder && (
-          <Button onClick={handleMarkAllAsSeen} size="lg">
-            Mark All as Seen
-          </Button>
-        )}
+    <>
+      <div className="printable-area">
+        {orderToPrint && <PrintableBill order={orderToPrint} />}
       </div>
+      <div className="page-content">
+        <div className="container mx-auto py-8">
+          <div className="flex justify-between items-center mb-6">
+            <h1 className="text-3xl font-bold">Live Orders</h1>
+            {hasUnseenOrder && (
+              <Button onClick={handleMarkAllAsSeen} size="lg">
+                Mark All as Seen
+              </Button>
+            )}
+          </div>
 
-      {loading ? (
-        <div className="flex justify-center items-center h-48">
-            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-        </div>
-      ) : orders.length === 0 ? (
-        <Card>
-          <CardContent className="pt-6">
-            <p>No new orders at the moment.</p>
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {orders.map((order) => (
-            <Card key={order.id} className={cn("flex flex-col border-2", getCardBorderClass(order.status), (order.status === 'PLACED' && !order.isSeen) && 'animate-pulse border-primary')}>
-              <CardHeader>
-                <CardTitle className="flex justify-between items-start">
-                  <span>Order #{order.numericId}</span>
-                  <div className="text-right">
-                    <Badge
-                      variant={getStatusBadgeVariant(order.status)}
-                      className="mb-1"
-                    >
-                      {order.status}
-                    </Badge>
-                    {order.createdAt && <ElapsedTimeTimer startTime={order.createdAt} />}
-                  </div>
-                </CardTitle>
-                <CardDescription>
-                  {order.createdAt?.toDate &&
-                    format(order.createdAt.toDate(), 'PPpp')}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex-grow">
-                <div>
-                  <h4 className="font-semibold">Customer Details</h4>
-                  <p>
-                    <strong>Name:</strong> {order.customer.name}
-                  </p>
-                  <p>
-                    <strong>Phone:</strong> {order.customer.phone}
-                  </p>
-                  <p>
-                    <strong>Address:</strong> {order.customer.address}
-                  </p>
-                  {order.customer.landmark && (
-                    <p>
-                      <strong>Landmark:</strong> {order.customer.landmark}
-                    </p>
-                  )}
-                </div>
-                <Separator className="my-4" />
-                <div>
-                  <h4 className="font-semibold">Order Items</h4>
-                  <ul className="space-y-2 mt-2">
-                    {order.items.map((item) => (
-                      <li key={item.id} className="flex justify-between">
-                        <span>
-                          {item.name} x {item.quantity}
-                        </span>
-                        <span>Rs.{(item.price * item.quantity).toFixed(2)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <Separator className="my-2" />
-                   <div className="flex justify-between text-sm">
-                        <span>Items Total</span>
-                        <span>Rs.{order.itemsTotalPrice.toFixed(2)}</span>
-                   </div>
-                   <div className="flex justify-between text-sm">
-                        <span>Parcel Charge</span>
-                        <span>Rs.{order.parcelCharge.toFixed(2)}</span>
-                   </div>
-                    <div className="flex justify-between text-sm">
-                        <span>Delivery Charge</span>
-                        <span>Rs.{order.deliveryCharge.toFixed(2)}</span>
-                   </div>
-                    {order.offer && (
-                        <div className="flex justify-between text-sm text-green-600 dark:text-green-400">
-                            <span className="flex items-center gap-1">
-                                <Tag className="h-4 w-4" />
-                                {order.offer.name}
-                            </span>
-                            <span>-Rs.{order.offer.discount.toFixed(2)}</span>
-                        </div>
-                    )}
-                </div>
-                <Separator className="my-4" />
-                <div className="text-right font-bold text-lg">
-                  <p>Grand Total: Rs.{order.totalAmount.toFixed(2)}</p>
-                </div>
+          {loading ? (
+            <div className="flex justify-center items-center h-48">
+                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+            </div>
+          ) : orders.length === 0 ? (
+            <Card>
+              <CardContent className="pt-6">
+                <p>No new orders at the moment.</p>
               </CardContent>
-              <CardFooter className="flex-col items-stretch gap-4">
-                {renderActionButtons(order)}
-                <Button variant="outline">Print</Button>
-              </CardFooter>
             </Card>
-          ))}
+          ) : (
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {orders.map((order) => (
+                <Card key={order.id} className={cn("flex flex-col border-2", getCardBorderClass(order.status), (order.status === 'PLACED' && !order.isSeen) && 'animate-pulse border-primary')}>
+                  <CardHeader>
+                    <CardTitle className="flex justify-between items-start">
+                      <span>Order #{order.numericId}</span>
+                      <div className="text-right">
+                        <Badge
+                          variant={getStatusBadgeVariant(order.status)}
+                          className="mb-1"
+                        >
+                          {order.status}
+                        </Badge>
+                        {order.createdAt && <ElapsedTimeTimer startTime={order.createdAt} />}
+                      </div>
+                    </CardTitle>
+                    <CardDescription>
+                      {order.createdAt?.toDate &&
+                        format(order.createdAt.toDate(), 'PPpp')}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="flex-grow">
+                    <div>
+                      <h4 className="font-semibold">Customer Details</h4>
+                      <p>
+                        <strong>Name:</strong> {order.customer.name}
+                      </p>
+                      <p>
+                        <strong>Phone:</strong> {order.customer.phone}
+                      </p>
+                      <p>
+                        <strong>Address:</strong> {order.customer.address}
+                      </p>
+                      {order.customer.landmark && (
+                        <p>
+                          <strong>Landmark:</strong> {order.customer.landmark}
+                        </p>
+                      )}
+                    </div>
+                    <Separator className="my-4" />
+                    <div>
+                      <h4 className="font-semibold">Order Items</h4>
+                      <ul className="space-y-2 mt-2">
+                        {order.items.map((item) => (
+                          <li key={item.id} className="flex justify-between">
+                            <span>
+                              {item.name} x {item.quantity}
+                            </span>
+                            <span>Rs.{(item.price * item.quantity).toFixed(2)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                      <Separator className="my-2" />
+                       <div className="flex justify-between text-sm">
+                            <span>Items Total</span>
+                            <span>Rs.{order.itemsTotalPrice.toFixed(2)}</span>
+                       </div>
+                       <div className="flex justify-between text-sm">
+                            <span>Parcel Charge</span>
+                            <span>Rs.{order.parcelCharge.toFixed(2)}</span>
+                       </div>
+                        <div className="flex justify-between text-sm">
+                            <span>Delivery Charge</span>
+                            <span>Rs.{order.deliveryCharge.toFixed(2)}</span>
+                       </div>
+                        {order.offer && (
+                            <div className="flex justify-between text-sm text-green-600 dark:text-green-400">
+                                <span className="flex items-center gap-1">
+                                    <Tag className="h-4 w-4" />
+                                    {order.offer.name}
+                                </span>
+                                <span>-Rs.{order.offer.discount.toFixed(2)}</span>
+                            </div>
+                        )}
+                    </div>
+                    <Separator className="my-4" />
+                    <div className="text-right font-bold text-lg">
+                      <p>Grand Total: Rs.{order.totalAmount.toFixed(2)}</p>
+                    </div>
+                  </CardContent>
+                  <CardFooter className="flex-col items-stretch gap-4">
+                    {renderActionButtons(order)}
+                    <Button variant="outline" onClick={() => handlePrint(order)}>
+                      <Printer className="mr-2 h-4 w-4" />
+                      Print
+                    </Button>
+                  </CardFooter>
+                </Card>
+              ))}
+            </div>
+          )}
         </div>
-      )}
-    </div>
+      </div>
+    </>
   );
 }

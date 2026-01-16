@@ -86,4 +86,17 @@
   body::-webkit-scrollbar {
     display: none;
   }
+
+  .printable-area {
+    display: none;
+  }
+
+  @media print {
+    .page-content {
+      display: none;
+    }
+    .printable-area {
+      display: block;
+    }
+  }
 }
